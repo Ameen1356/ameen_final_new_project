@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">مساعد العناية بالنباتات</string>
+    <string name="analyzing_plant">جاري تحليل النبتة...</string>
+    <string name="identify_error">تعذر التعرف على النبتة. يرجى تجربة صورة أوضح.</string>
+    <string name="label_plant">النبتة: %1$s (نسبة التطابق %2$d%%)</string>
+    <string name="label_about">معلومات عن النبتة:</string>
+    <string name="label_watering">الري:</string>
+    <string name="label_place">مكان الوضع:</string>
+
+    <string name="danger_header">⚠️ تحذير: هذه النبتة سامة وخطيرة!</string>
+    <string name="danger_what_to_do">ماذا تفعل:\n• عند اللمس: اغسل الجلد فوراً بالماء البارد والصابون ولا تلمس عينيك.\n• عند الأكل: لا تحاول التقيؤ، اغسل فمك بالماء واتصل بمركز السموم أو الطوارئ فوراً.</string>
+
+    <string name="water_low">منخفض — اسقِ النبتة كل أسبوعين إلى 3 أسابيع (اترك التربة تجف تماماً).</string>
+    <string name="water_high">مرتفع — اسقِ النبتة مرتين إلى 3 مرات في الأسبوع (حافظ على رطوبة التربة).</string>
+    <string name="water_medium">متوسط — اسقِ النبتة مرة واحدة أسبوعياً تقريباً (عندما يجف السطح العلوي للتربة).</string>
+    <string name="sunlight_default">ضع النبتة في ضوء شمس ساطع وغير مباشر بالقرب من النافذة.</string>
+
+    <string name="health_healthy">الحالة الصحية: سليمة (%1$d%%) — لا توجد مشاكل!</string>
+    <string name="health_problem">الحالة الصحية: تم اكتشاف مشكلة!\n• المشكلة: %1$s (نسبة التطابق %2$d%%)\n• طريقة العلاج: %3$s</string>
+    <string name="health_fix_default">أزل الأوراق التالفة واضبط جدول الري.</string>
+    <string name="health_unclear">الحالة الصحية: غير واضحة — افحص الأوراق بحثاً عن الجفاف أو الاصفرار أو الآفات.</string>
+</resources>
