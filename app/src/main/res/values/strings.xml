@@ -19,8 +19,8 @@
     <string name="health_problem">Health: Problem Detected!\n• Problem: %1$s (%2$d%% match)\n• How to fix it: %3$s</string>
     <string name="health_fix_default">Remove damaged leaves and adjust watering.</string>
     <string name="health_unclear">Health: Unclear — check leaves for dryness, yellowing, or pests.</string>
-    <string name="add_new_task">Add New Task</string>
-    <string name="task_description">Task Description</string>
-    <string name="add_task">Add Task</string>
-    <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="add_new_task" translatable="false">Add New Task</string>
+    <string name="task_description" translatable="false">Task Description</string>
+    <string name="add_task" translatable="false">Add Task</string>
+    <string name="hello_blank_fragment" translatable="false">Hello blank fragment</string>
 </resources>

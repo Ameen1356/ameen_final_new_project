@@ -18,7 +18,7 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class PlantRepository {
     private static final String BASE_URL = "https://plant.id/";
-    private static final String API_KEY = "Jpz2YYf4kgEA1mjIbe4nHVqJXv5GwjV1GiswCnQmA1H1GXQFvo";
+    private static final String API_KEY = "tuKz0ZxeA3pvQF5SA0yMDNS0bIvZcb3w77ISKNifFpG8mQgHY3";
     private final PlantApiService apiService;
 
     public PlantRepository() {

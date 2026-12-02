@@ -66,6 +66,8 @@ dependencies {
     testImplementation "androidx.room:room-testing:$room_version"
     // optional - Paging 3 Integration
     implementation "androidx.room:room-paging:$room_version"
+    //to translate from english to arabic we use mlkit which is in the device
+    implementation 'com.google.mlkit:translate:17.0.3'
 
 
 }
