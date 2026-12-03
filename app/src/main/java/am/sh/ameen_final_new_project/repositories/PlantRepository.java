@@ -90,10 +90,17 @@ public class PlantRepository {
         void onError(String message);
     }
     // Searches for a plant by English or Arabic name, then fetches its full care & toxicity details
+    // Searches for a plant by English or Arabic name, verifies it is a real match, then fetches full details
     public void searchPlantByName(String plantNameQuery, OnSearchResultCallback callback) {
+        String cleanQuery = plantNameQuery.trim();
+        if (cleanQuery.length() < 2) {
+            callback.onNotFound();
+            return;
+        }
+
         String lang = getCurrentLanguage();
 
-        apiService.searchPlantsByName(API_KEY, plantNameQuery, lang, 1)
+        apiService.searchPlantsByName(API_KEY, cleanQuery, lang, 5)
                 .enqueue(new Callback<PlantSearchResponse>() {
                     @Override
                     public void onResponse(Call<PlantSearchResponse> call, Response<PlantSearchResponse> response) {
@@ -102,8 +109,13 @@ public class PlantRepository {
                                 && response.body().entities != null
                                 && !response.body().entities.isEmpty()) {
 
-                            String accessToken = response.body().entities.get(0).accessToken;
-                            fetchDetailsForToken(accessToken, lang, callback);
+                            PlantSearchResponse.PlantEntity bestMatch = findStrictMatch(cleanQuery, response.body().entities);
+
+                            if (bestMatch != null) {
+                                fetchDetailsForToken(bestMatch.accessToken, lang, callback);
+                            } else {
+                                callback.onNotFound();
+                            }
                         } else if (response.code() == 429) {
                             callback.onError("API limit reached (Code 429). Check your Plant.id credits.");
                         } else {
@@ -116,6 +128,39 @@ public class PlantRepository {
                         callback.onError(t.getMessage());
                     }
                 });
+    }
+
+    // Ensures the matched plant name actually matches the user's search (not just a random substring inside another word)
+    private PlantSearchResponse.PlantEntity findStrictMatch(String query, java.util.List<PlantSearchResponse.PlantEntity> entities) {
+        String lowerQuery = query.toLowerCase().trim();
+
+        // Pass 1: Look for an exact match on entity_name or matched_in (e.g., "Rose", "Aloe Vera", "صبار")
+        for (PlantSearchResponse.PlantEntity entity : entities) {
+            String entityName = entity.entityName != null ? entity.entityName.toLowerCase().trim() : "";
+            String matchedIn = entity.matchedIn != null ? entity.matchedIn.toLowerCase().trim() : "";
+
+            if (entityName.equals(lowerQuery) || matchedIn.equals(lowerQuery)) {
+                return entity;
+            }
+        }
+
+        // Pass 2: Allow whole-word or prefix match only if query is at least 3 characters (so "moon" won't match unrelated words, and "lav" matches "Lavender")
+        if (lowerQuery.length() >= 3) {
+            for (PlantSearchResponse.PlantEntity entity : entities) {
+                String entityName = entity.entityName != null ? entity.entityName.toLowerCase().trim() : "";
+                String matchedIn = entity.matchedIn != null ? entity.matchedIn.toLowerCase().trim() : "";
+
+                // Check if the query starts the plant name or appears as its own separate word
+                if (entityName.startsWith(lowerQuery)
+                        || matchedIn.startsWith(lowerQuery)
+                        || entityName.matches(".*\\b" + java.util.regex.Pattern.quote(lowerQuery) + "\\b.*")
+                        || matchedIn.matches(".*\\b" + java.util.regex.Pattern.quote(lowerQuery) + "\\b.*")) {
+                    return entity;
+                }
+            }
+        }
+
+        return null;
     }
 
     // Fetches the full PlantSuggestion details using the access_token returned by name_search

@@ -128,6 +128,7 @@ public class HomeFragment extends Fragment {
     }
 
     // Validates the input text, hides the keyboard, resets the image view, and queries PlantViewModel
+    // Validates the input text, hides the keyboard, resets the image view, and queries PlantViewModel
     private void triggerSearch() {
         String query = etSearchPlant.getText().toString().trim();
         if (query.isEmpty()) {
@@ -135,9 +136,15 @@ public class HomeFragment extends Fragment {
             return;
         }
 
-        lastQuery = query;
         hideKeyboard();
         ivSearchedPlant.setVisibility(View.GONE);
+
+        if (query.length() < 2) {
+            tvSearchResult.setText(getString(R.string.plant_not_found));
+            return;
+        }
+
+        lastQuery = query;
         tvSearchResult.setText(getString(R.string.searching_plant));
         plantViewModel.searchPlant(query);
     }
