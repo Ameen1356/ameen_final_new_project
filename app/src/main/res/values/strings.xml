@@ -23,4 +23,16 @@
     <string name="task_description" translatable="false">Task Description</string>
     <string name="add_task" translatable="false">Add Task</string>
     <string name="hello_blank_fragment" translatable="false">Hello blank fragment</string>
+    <string name="search_plant_hint">Search plant (e.g., Lavender, Aloe Vera)</string>
+    <string name="search_button">Search</string>
+    <string name="searching_plant">Searching...</string>
+    <string name="plant_not_found">No plant found with that name. Try another spelling.</string>
+    <string name="search_label_plant">Plant: %1$s</string>
+    <string name="home_title">Explore &amp; Search Plants</string>
+    <string name="search_welcome_text">Search for any plant above to view its details, care guides, and information.</string>
+    <string name="label_family">Plant Family:</string>
+    <string name="label_scientific_name">Scientific Name:</string>
+    <string name="label_soil">Best Soil Type:</string>
+    <string name="label_propagation">Propagation Methods:</string>
+    <string name="label_edible">Edible Parts:</string>
 </resources>

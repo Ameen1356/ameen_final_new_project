@@ -6,12 +6,14 @@
         android:id="@+id/nav_home"
         android:icon="@drawable/hose"
         android:title="main" />
-    <item
-        android:id="@+id/nav_dashboard"
-        android:icon="@android:drawable/ic_menu_edit"
-        android:title="dashboard" />
+
     <item
         android:id="@+id/nav_camera"
         android:icon="@android:drawable/ic_menu_camera"
         android:title="Camera" />
+
+    <item
+        android:id="@+id/nav_dashboard"
+        android:icon="@android:drawable/ic_menu_edit"
+        android:title="dashboard" />
 </menu>

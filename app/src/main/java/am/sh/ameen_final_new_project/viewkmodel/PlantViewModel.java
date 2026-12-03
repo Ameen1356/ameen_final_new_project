@@ -43,4 +43,33 @@ public class PlantViewModel extends ViewModel {
             }
         });
     }
+    private final MutableLiveData<PlantIdResponse.PlantSuggestion> searchedPlant = new MutableLiveData<>();
+
+    public LiveData<PlantIdResponse.PlantSuggestion> getSearchedPlant() {
+        return searchedPlant;
+    }
+
+    // Triggers a plant name search through PlantRepository and updates LiveData
+    public void searchPlant(String query) {
+        isLoading.setValue(true);
+        repository.searchPlantByName(query, new PlantRepository.OnSearchResultCallback() {
+            @Override
+            public void onSuccess(PlantIdResponse.PlantSuggestion plant) {
+                isLoading.postValue(false);
+                searchedPlant.postValue(plant);
+            }
+
+            @Override
+            public void onNotFound() {
+                isLoading.postValue(false);
+                errorMessage.postValue("NOT_FOUND");
+            }
+
+            @Override
+            public void onError(String message) {
+                isLoading.postValue(false);
+                errorMessage.postValue(message);
+            }
+        });
+    }
 }

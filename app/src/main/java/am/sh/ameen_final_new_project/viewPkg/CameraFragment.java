@@ -11,7 +11,9 @@ import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
-
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Spinner;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -85,14 +87,38 @@ public class CameraFragment extends Fragment {
         progressBar = view.findViewById(R.id.progressBar);
         btnCapture = view.findViewById(R.id.btnCapture);
         btnGallery = view.findViewById(R.id.btnGallery);
-        Button btnLanguage = view.findViewById(R.id.btnLanguage);
 
+        Spinner spinnerLanguage = view.findViewById(R.id.spinnerLanguage);
+
+        // Populate the Spinner with English (index 0) and Arabic (index 1)
+        String[] languages = {"English", "العربية"};
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                requireContext(),
+                android.R.layout.simple_spinner_item,
+                languages
+        );
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerLanguage.setAdapter(adapter);
+
+        // Pre-select the active language so the spinner matches the current locale
         String currentLang = LanguageHelper.getLanguage(requireContext());
-        btnLanguage.setText(currentLang.equals("ar") ? "English" : "العربية");
+        spinnerLanguage.setSelection(currentLang.equals("ar") ? 1 : 0, false);
 
-        btnLanguage.setOnClickListener(v -> {
-            String nextLang = LanguageHelper.getLanguage(requireContext()).equals("en") ? "ar" : "en";
-            LanguageHelper.setLanguage(requireContext(), nextLang);
+        spinnerLanguage.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                String selectedLang = (position == 1) ? "ar" : "en";
+                String activeLang = LanguageHelper.getLanguage(requireContext());
+
+                // Only switch locale if the user actually chose a different language
+                if (!selectedLang.equals(activeLang)) {
+                    LanguageHelper.setLanguage(requireContext(), selectedLang);
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
         });
 
         plantViewModel = new ViewModelProvider(this).get(PlantViewModel.class);

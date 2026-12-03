@@ -10,6 +10,7 @@ import java.io.FileInputStream;
 import am.sh.ameen_final_new_project.model.code_for_project.PlantApiService;
 import am.sh.ameen_final_new_project.model.code_for_project.PlantIdRequest;
 import am.sh.ameen_final_new_project.model.code_for_project.PlantIdResponse;
+import am.sh.ameen_final_new_project.model.code_for_project.PlantSearchResponse;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -22,6 +23,8 @@ public class PlantRepository {
     private final PlantApiService apiService;
 
     public PlantRepository() {
+        //Retrofit is an open-source library for Android and Java (created by Square)
+        // that makes it easy for your app to communicate with web servers and APIs over the internet.
         Retrofit retrofit = new Retrofit.Builder()
                 .baseUrl(BASE_URL)
                 .addConverterFactory(GsonConverterFactory.create())
@@ -37,7 +40,7 @@ public class PlantRepository {
         }
 
         PlantIdRequest request = new PlantIdRequest(base64Image);
-        String details = "common_names,watering,best_watering,best_light_condition,treatment,description,toxicity";
+        String details = "common_names,watering,best_watering,best_light_condition,description,toxicity,image,taxonomy";
         String lang = getCurrentLanguage();
 
         apiService.identifyAndCheckHealth(API_KEY, details, lang, request).enqueue(new Callback<PlantIdResponse>() {
@@ -84,6 +87,63 @@ public class PlantRepository {
 
     public interface OnResultCallback {
         void onSuccess(PlantIdResponse.Result result);
+        void onError(String message);
+    }
+    // Searches for a plant by English or Arabic name, then fetches its full care & toxicity details
+    public void searchPlantByName(String plantNameQuery, OnSearchResultCallback callback) {
+        String lang = getCurrentLanguage();
+
+        apiService.searchPlantsByName(API_KEY, plantNameQuery, lang, 1)
+                .enqueue(new Callback<PlantSearchResponse>() {
+                    @Override
+                    public void onResponse(Call<PlantSearchResponse> call, Response<PlantSearchResponse> response) {
+                        if (response.isSuccessful()
+                                && response.body() != null
+                                && response.body().entities != null
+                                && !response.body().entities.isEmpty()) {
+
+                            String accessToken = response.body().entities.get(0).accessToken;
+                            fetchDetailsForToken(accessToken, lang, callback);
+                        } else if (response.code() == 429) {
+                            callback.onError("API limit reached (Code 429). Check your Plant.id credits.");
+                        } else {
+                            callback.onNotFound();
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<PlantSearchResponse> call, Throwable t) {
+                        callback.onError(t.getMessage());
+                    }
+                });
+    }
+
+    // Fetches the full PlantSuggestion details using the access_token returned by name_search
+    // Fetches full encyclopedia details, care guides, taxonomy, and images for the searched plant
+    private void fetchDetailsForToken(String accessToken, String lang, OnSearchResultCallback callback) {
+        String details = "common_names,watering,best_watering,best_light_condition,best_soil_type,description,toxicity,edible_parts,propagation_methods,taxonomy,image,images";
+
+        apiService.getPlantDetailsByToken(API_KEY, accessToken, details, lang)
+                .enqueue(new Callback<PlantIdResponse.PlantSuggestion>() {
+                    @Override
+                    public void onResponse(Call<PlantIdResponse.PlantSuggestion> call, Response<PlantIdResponse.PlantSuggestion> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            callback.onSuccess(response.body());
+                        } else {
+                            callback.onError("Could not load plant details. Code: " + response.code());
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<PlantIdResponse.PlantSuggestion> call, Throwable t) {
+                        callback.onError(t.getMessage());
+                    }
+                });
+    }
+
+    public interface OnSearchResultCallback {
+        void onSuccess(PlantIdResponse.PlantSuggestion plant);
+        void onNotFound();
         void onError(String message);
     }
 }

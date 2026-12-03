@@ -20,4 +20,16 @@
     <string name="health_problem">الحالة الصحية: تم اكتشاف مشكلة!\n• المشكلة: %1$s (نسبة التطابق %2$d%%)\n• طريقة العلاج: %3$s</string>
     <string name="health_fix_default">أزل الأوراق التالفة واضبط جدول الري.</string>
     <string name="health_unclear">الحالة الصحية: غير واضحة — افحص الأوراق بحثاً عن الجفاف أو الاصفرار أو الآفات.</string>
+    <string name="search_plant_hint">ابحث عن نبتة (مثل: لافندر، صبار)</string>
+    <string name="search_button">بحث</string>
+    <string name="searching_plant">جاري البحث...</string>
+    <string name="plant_not_found">لم يتم العثور على نبتة بهذا الاسم. جرّب اسماً آخر.</string>
+    <string name="search_label_plant">النبتة: %1$s</string>
+    <string name="home_title">استكشف وابحث عن النباتات</string>
+    <string name="search_welcome_text">ابحث عن أي نبتة في الأعلى لعرض صورتها وتفاصيلها وطرق العناية بها.</string>
+    <string name="label_family">الفصيلة النباتية:</string>
+    <string name="label_scientific_name">الاسم العلمي:</string>
+    <string name="label_soil">نوع التربة المناسب:</string>
+    <string name="label_propagation">طرق التكاثر:</string>
+    <string name="label_edible">الأجزاء الصالحة للأكل:</string>
 </resources>

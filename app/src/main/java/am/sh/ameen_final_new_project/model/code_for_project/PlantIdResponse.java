@@ -51,8 +51,39 @@ public class PlantIdResponse {
         @SerializedName("best_light_condition")
         public String bestLightCondition;
 
+        @SerializedName("best_soil_type")
+        public String bestSoilType;
+
         @SerializedName("toxicity")
         public String toxicity;
+
+        @SerializedName("edible_parts")
+        public List<String> edibleParts;
+
+        @SerializedName("propagation_methods")
+        public List<String> propagationMethods;
+
+        @SerializedName("taxonomy")
+        public Taxonomy taxonomy;
+
+        @SerializedName("image")
+        public ImageInfo image;
+
+        @SerializedName("images")
+        public List<ImageInfo> images;
+
+        public static class ImageInfo {
+            @SerializedName("value")
+            public String value;
+        }
+
+        public static class Taxonomy {
+            @SerializedName("family")
+            public String family;
+
+            @SerializedName("genus")
+            public String genus;
+        }
     }
 
     public static class Description {
