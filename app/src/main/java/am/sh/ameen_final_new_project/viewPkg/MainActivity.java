@@ -3,8 +3,10 @@ package am.sh.ameen_final_new_project.viewPkg;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
+import android.view.ContextMenu;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -32,7 +34,7 @@ public class MainActivity extends AppCompatActivity {
                 return true;
             } else if (itemId == R.id.nav_dashboard) {
                 //switch from one fragment to another
-                replaceFragment(new DashboardFragment());
+                replaceFragment(new SettingsFragment());
                 return true;
             } else if (itemId == R.id.nav_camera) {
                 //switch from one fragment to another
@@ -71,6 +73,10 @@ public class MainActivity extends AppCompatActivity {
         return super.onOptionsItemSelected(item);
     }
 
+    @Override
+    public void onCreateContextMenu(ContextMenu menu, View v, ContextMenu.ContextMenuInfo menuInfo) {
+        super.onCreateContextMenu(menu, v, menuInfo);
+    }
 
     /**
      * بناء ديالوج

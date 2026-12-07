@@ -32,4 +32,5 @@
     <string name="label_soil">نوع التربة المناسب:</string>
     <string name="label_propagation">طرق التكاثر:</string>
     <string name="label_edible">الأجزاء الصالحة للأكل:</string>
+    <string name="loading_error">Loading Image Error</string>
 </resources>

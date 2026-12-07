@@ -373,7 +373,8 @@ public class HomeFragment extends Fragment {
             input.close();
             return bmp;
         } catch (Exception e) {
-            return null;
+             Toast.makeText(getContext(),R.string.loading_error+e.getMessage(),Toast.LENGTH_SHORT).show();
+             return null;
         }
     }
 

@@ -35,4 +35,5 @@
     <string name="label_soil">Best Soil Type:</string>
     <string name="label_propagation">Propagation Methods:</string>
     <string name="label_edible">Edible Parts:</string>
+    <string name="loading_error">Loading Image Error</string>
 </resources>
