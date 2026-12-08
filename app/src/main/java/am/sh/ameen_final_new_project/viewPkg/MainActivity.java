@@ -2,11 +2,13 @@ package am.sh.ameen_final_new_project.viewPkg;
 
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.ContextMenu;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.PopupMenu;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -26,21 +28,30 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState == null) {
             replaceFragment(new HomeFragment());
         }
-        bottomNav.setOnItemSelectedListener(item -> {//معالج الحدث عند اختيار عنصر من عناصر الشريط السفلي
-            int itemId = item.getItemId();
-            if (itemId == R.id.nav_home) {
-                //switch from one fragment to another
-                replaceFragment(new HomeFragment());
+        bottomNav.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+
+            if (id == R.id.nav_home) {
+                // Load HomeFragment
+                getSupportFragmentManager().beginTransaction()
+                        .replace(R.id.fragment_container, new HomeFragment())
+                        .commit();
                 return true;
-            } else if (itemId == R.id.nav_dashboard) {
-                //switch from one fragment to another
-                replaceFragment(new SettingsFragment());
+
+            } else if (id == R.id.nav_camera) {
+                // Load CameraFragment
+                getSupportFragmentManager().beginTransaction()
+                        .replace(R.id.fragment_container, new CameraFragment())
+                        .commit();
                 return true;
-            } else if (itemId == R.id.nav_camera) {
-                //switch from one fragment to another
-                replaceFragment(new CameraFragment());
-                return true;
+
+            } else if (id == R.id.nav_settings) {
+                // Find the Settings tab view on the navigation bar and attach the PopupMenu to it
+                View settingsTabView = bottomNav.findViewById(R.id.nav_settings);
+                showSettingsPopupMenu(settingsTabView != null ? settingsTabView : bottomNav);
+                return false; // Return false so the currently open screen stays active behind the popup
             }
+
             return false;
         });
     }
@@ -103,11 +114,39 @@ public class MainActivity extends AppCompatActivity {
             public void onClick(DialogInterface dialogInterface, int i) {
                 //معالجة حدث للموافقة
                 //Toast is a function that gives us a message at the bottom of the screen
-                Toast.makeText(MainActivity.this, "Signing out", Toast.LENGTH_SHORT).show();
+                Toast.makeText(MainActivity.this, "Not signing out", Toast.LENGTH_SHORT).show();
             }
         });
         AlertDialog dialog = builder.create();//بناء شباك الحوار -ديالوج
         dialog.show();//عرض الشباك
+    }
+
+    private void showSettingsPopupMenu(View anchor) {
+        PopupMenu popupMenu = new PopupMenu(this, anchor);
+        popupMenu.getMenuInflater().inflate(R.menu.main_menu_dot, popupMenu.getMenu());
+
+        popupMenu.setOnMenuItemClickListener(menuItem -> {
+            int itemId = menuItem.getItemId();
+
+            if (itemId == R.id.itmHistory) {
+                // Handle notifications
+                Toast.makeText(this, "Notifications clicked", Toast.LENGTH_SHORT).show();
+                return true;
+
+            } else if (itemId == R.id.itmSignOut) {
+                // Handle sign out
+                showYesNoDialog();
+
+            } else if (itemId == R.id.itmNotification) {
+                //Handle notification
+                Intent intent = new Intent(MainActivity.this, Notification.class);
+                startActivity(intent);
+            }
+
+            return false;
+        });
+
+        popupMenu.show();
     }
 
 
