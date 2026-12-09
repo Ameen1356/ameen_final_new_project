@@ -33,4 +33,23 @@
     <string name="label_propagation">طرق التكاثر:</string>
     <string name="label_edible">الأجزاء الصالحة للأكل:</string>
     <string name="loading_error">Loading Image Error</string>
+    <string name="reminder_channel_name">تذكيرات العناية بالنباتات</string>
+    <string name="reminder_notif_title">حان وقت ري نبتتك! 🌱</string>
+    <string name="reminder_notif_body">لا تنسَ ري نبتة %1$s اليوم.</string>
+    <string name="reminder_scheduled_toast">تم ضبط تذكير الري بنجاح!</string>
+    <string name="reminder_settings_title">تذكيرات الري</string>
+    <string name="enable_auto_reminders">تفعيل تذكيرات الري التلقائية</string>
+    <string name="plant_name_hint">اسم النبتة (مثال: صبار)</string>
+    <string name="reminder_time_label">وقت التذكير اليومي:</string>
+    <string name="repeat_interval_label">التكرار كل:</string>
+    <string name="quiet_hours_title">الساعات المسموحة للتذكير</string>
+    <string name="no_reminders_before">عدم التذكير قبل الساعة:</string>
+    <string name="no_reminders_after">عدم التذكير بعد الساعة:</string>
+    <string name="save_reminder_btn">حفظ وضبط التذكيرات</string>
+    <string name="reminder_saved_msg">تم حفظ التذكيرات التلقائية بنجاح!</string>
+    <string name="reminder_adjusted_msg">الوقت المختار خارج الساعات المسموحة — تم ضبطه للساعة %1$s.</string>
+    <string name="reminder_subtitle">لا تنس أبداً سقي أصدقائك النباتيين</string>
+    <string name="time_morning">09:00 ص</string>
+    <string name="time_early">08:00 ص</string>
+    <string name="time_evening">09:00 م</string>
 </resources>

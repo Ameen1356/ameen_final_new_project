@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
         android:allowBackup="true"
@@ -13,6 +15,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Ameen_final_new_project">
+
         <activity
             android:name=".viewPkg.SplashActivity"
             android:exported="true"
@@ -43,6 +46,11 @@
             android:name=".viewPkg.Notification"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <receiver
+            android:name=".model.code_for_project.WateringReminderReceiver"
+            android:exported="false" />
+
     </application>
 
 </manifest>

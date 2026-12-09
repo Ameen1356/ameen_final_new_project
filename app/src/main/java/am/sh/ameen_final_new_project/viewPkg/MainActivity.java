@@ -3,6 +3,7 @@ package am.sh.ameen_final_new_project.viewPkg;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.ContextMenu;
 import android.view.Menu;
@@ -23,6 +24,14 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 101);
+            }
+        }
+
         BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation);
         // عرض الصفحة الرئيسية كصفحة افتراضية عند بدء التطبيق لأول مرة
         if (savedInstanceState == null) {
@@ -90,7 +99,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * بناء ديالوج
+     - بناء ديالوج
      */
     public void showYesNoDialog()
     {
@@ -148,7 +157,4 @@ public class MainActivity extends AppCompatActivity {
 
         popupMenu.show();
     }
-
-
-
 }
