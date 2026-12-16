@@ -15,7 +15,6 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Ameen_final_new_project">
-
         <activity
             android:name=".viewPkg.SplashActivity"
             android:exported="true"
@@ -25,6 +24,7 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
         </activity>
         <activity
             android:name=".viewPkg.AddTaskActivity"
@@ -50,7 +50,11 @@
         <receiver
             android:name=".model.code_for_project.WateringReminderReceiver"
             android:exported="false" />
-
+        
+        <activity
+            android:name=".viewPkg.HistoryActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>

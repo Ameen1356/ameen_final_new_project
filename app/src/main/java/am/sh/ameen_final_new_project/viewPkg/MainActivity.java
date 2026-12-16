@@ -83,7 +83,8 @@ public class MainActivity extends AppCompatActivity {
         int id = item.getItemId();
 
         if (id == R.id.itmHistory) {
-            Toast.makeText(this, "Settings", Toast.LENGTH_SHORT).show();
+            Intent intent = new Intent(MainActivity.this, HistoryActivity.class);
+            startActivity(intent);
             return true;
         }else if ((id == R.id.itmSignOut)) {
             showYesNoDialog();
@@ -138,8 +139,8 @@ public class MainActivity extends AppCompatActivity {
             int itemId = menuItem.getItemId();
 
             if (itemId == R.id.itmHistory) {
-                // Handle notifications
-                Toast.makeText(this, "Notifications clicked", Toast.LENGTH_SHORT).show();
+                Intent intent = new Intent(MainActivity.this, HistoryActivity.class);
+                startActivity(intent);
                 return true;
 
             } else if (itemId == R.id.itmSignOut) {

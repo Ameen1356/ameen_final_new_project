@@ -50,6 +50,7 @@ import java.util.concurrent.Executors;
 import am.sh.ameen_final_new_project.R;
 import am.sh.ameen_final_new_project.model.code_for_project.LanguageHelper;
 import am.sh.ameen_final_new_project.model.code_for_project.PlantIdResponse;
+import am.sh.ameen_final_new_project.model.code_for_project.SearchHistoryManager;
 import am.sh.ameen_final_new_project.viewkmodel.PlantViewModel;
 
 public class HomeFragment extends Fragment {
@@ -147,6 +148,7 @@ public class HomeFragment extends Fragment {
         lastQuery = query;
         tvSearchResult.setText(getString(R.string.searching_plant));
         plantViewModel.searchPlant(query);
+        SearchHistoryManager.addSearch(requireContext(), query);
     }
 
     // Hides the soft keyboard after submitting a plant search

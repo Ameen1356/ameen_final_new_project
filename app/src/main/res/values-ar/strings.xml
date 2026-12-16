@@ -52,4 +52,6 @@
     <string name="time_morning">09:00 ص</string>
     <string name="time_early">08:00 ص</string>
     <string name="time_evening">09:00 م</string>
+    <string name="recent_plant_searches">عمليات البحث الأخيرة عن النباتات</string>
+    <string name="last_10_searched_plants">عرض آخر 10 نباتات بحثت عنها</string>
 </resources>
