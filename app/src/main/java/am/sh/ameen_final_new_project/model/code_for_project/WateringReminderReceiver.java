@@ -24,12 +24,31 @@ public class WateringReminderReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        // Respect the user's Notifications toggle from Settings
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+
+        String plantName = intent.getStringExtra("plant_name");
+        if (plantName == null || plantName.isEmpty()) plantName = "your plant";
+        int reminderId = intent.getIntExtra("reminder_id", 1);
+        int hour = intent.getIntExtra("hour", 9);
+        int minute = intent.getIntExtra("minute", 0);
+        int repeatDays = intent.getIntExtra("repeat_days", 1);
+
+        // Immediately schedule the NEXT exact reminder so it never drifts or arrives late
+        Calendar nextRun = Calendar.getInstance();
+        nextRun.add(Calendar.DAY_OF_YEAR, repeatDays);
+        nextRun.set(Calendar.HOUR_OF_DAY, hour);
+        nextRun.set(Calendar.MINUTE, minute);
+        nextRun.set(Calendar.SECOND, 0);
+        nextRun.set(Calendar.MILLISECOND, 0);
+
+        PlantReminder nextReminder = new PlantReminder(reminderId, plantName, hour, minute, repeatDays);
+        PlantReminderScheduler.setExactAlarm(context, nextReminder, nextRun.getTimeInMillis());
+
+        // Check global toggle
         boolean isEnabled = prefs.getBoolean(KEY_NOTIFICATIONS, true);
         if (!isEnabled) return;
 
-        // Step 4: Check allowed hours ("Do not remind before X or after Y")
+        // Check quiet hours
         int earliestHour = prefs.getInt("earliest_hour", 8);
         int earliestMin = prefs.getInt("earliest_min", 0);
         int latestHour = prefs.getInt("latest_hour", 21);
@@ -41,18 +60,12 @@ public class WateringReminderReceiver extends BroadcastReceiver {
         int endMinutes = latestHour * 60 + latestMin;
 
         if (nowMinutes < startMinutes || nowMinutes > endMinutes) {
-            return; // Outside allowed hours — do not disturb the user
-        }
-
-        String plantName = intent.getStringExtra("plant_name");
-        if (plantName == null || plantName.isEmpty()) {
-            plantName = "your plant";
+            return;
         }
 
         NotificationManager notificationManager =
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
 
-        // Create NotificationChannel on Android 8.0+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID,
@@ -62,11 +75,10 @@ public class WateringReminderReceiver extends BroadcastReceiver {
             notificationManager.createNotificationChannel(channel);
         }
 
-        // Open MainActivity when the user taps the notification
         Intent openAppIntent = new Intent(context, MainActivity.class);
         PendingIntent contentIntent = PendingIntent.getActivity(
                 context,
-                0,
+                reminderId,
                 openAppIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
@@ -79,7 +91,6 @@ public class WateringReminderReceiver extends BroadcastReceiver {
                 .setContentIntent(contentIntent)
                 .setAutoCancel(true);
 
-        int notificationId = (int) System.currentTimeMillis();
-        notificationManager.notify(notificationId, builder.build());
+        notificationManager.notify(reminderId, builder.build());
     }
 }

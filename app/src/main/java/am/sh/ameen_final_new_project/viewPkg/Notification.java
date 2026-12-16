@@ -1,13 +1,21 @@
 package am.sh.ameen_final_new_project.viewPkg;
 
+import android.app.AlarmManager;
 import android.app.TimePickerDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Spinner;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -17,13 +25,21 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.textfield.TextInputEditText;
+
 import java.util.Calendar;
+import java.util.List;
 import java.util.Locale;
 
 import am.sh.ameen_final_new_project.R;
+import am.sh.ameen_final_new_project.model.code_for_project.PlantReminder;
 import am.sh.ameen_final_new_project.model.code_for_project.PlantReminderScheduler;
 
 public class Notification extends AppCompatActivity {
+
+    private LinearLayout layoutActiveReminders;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,36 +55,44 @@ public class Notification extends AppCompatActivity {
             });
         }
 
+        // Prompt for exact alarm permission on Android 12+ so reminders are never late
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            if (am != null && !am.canScheduleExactAlarms()) {
+                startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM));
+            }
+        }
+
         SharedPreferences prefs = getSharedPreferences("PlantCarePrefs", Context.MODE_PRIVATE);
 
         SwitchCompat switchAuto = findViewById(R.id.switchAutoReminders);
-        EditText etPlantName = findViewById(R.id.etPlantName);
+        TextInputEditText etPlantName = findViewById(R.id.etPlantName);
         Button btnPickTime = findViewById(R.id.btnPickReminderTime);
         Spinner spinnerInterval = findViewById(R.id.spinnerRepeatInterval);
         Button btnStartHour = findViewById(R.id.btnPickStartHour);
         Button btnEndHour = findViewById(R.id.btnPickEndHour);
         Button btnSave = findViewById(R.id.btnSetReminder);
+        layoutActiveReminders = findViewById(R.id.layoutActiveReminders);
 
-        // Load saved values
-        int[] reminderTime = {prefs.getInt("rem_hour", 9), prefs.getInt("rem_min", 0)};
+        int[] reminderTime = {9, 0};
         int[] earliestTime = {prefs.getInt("earliest_hour", 8), prefs.getInt("earliest_min", 0)};
         int[] latestTime = {prefs.getInt("latest_hour", 21), prefs.getInt("latest_min", 0)};
 
         switchAuto.setChecked(prefs.getBoolean("notifications_enabled", true));
-        etPlantName.setText(prefs.getString("rem_plant", ""));
         btnPickTime.setText(String.format(Locale.US, "%02d:%02d", reminderTime[0], reminderTime[1]));
         btnStartHour.setText(String.format(Locale.US, "%02d:%02d", earliestTime[0], earliestTime[1]));
         btnEndHour.setText(String.format(Locale.US, "%02d:%02d", latestTime[0], latestTime[1]));
 
-        // Setup repeat interval options (1, 2, 3, or 7 days)
+        switchAuto.setOnCheckedChangeListener((buttonView, isChecked) ->
+                prefs.edit().putBoolean("notifications_enabled", isChecked).apply()
+        );
+
         String[] intervals = {"1 day", "2 days", "3 days", "7 days"};
         int[] intervalDays = {1, 2, 3, 7};
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, intervals);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerInterval.setAdapter(adapter);
-        spinnerInterval.setSelection(prefs.getInt("rem_interval_idx", 0));
 
-        // Time pickers
         btnPickTime.setOnClickListener(v -> new TimePickerDialog(this, (tp, h, m) -> {
             reminderTime[0] = h;
             reminderTime[1] = m;
@@ -79,48 +103,39 @@ public class Notification extends AppCompatActivity {
             earliestTime[0] = h;
             earliestTime[1] = m;
             btnStartHour.setText(String.format(Locale.US, "%02d:%02d", h, m));
+            prefs.edit().putInt("earliest_hour", h).putInt("earliest_min", m).apply();
         }, earliestTime[0], earliestTime[1], true).show());
 
         btnEndHour.setOnClickListener(v -> new TimePickerDialog(this, (tp, h, m) -> {
             latestTime[0] = h;
             latestTime[1] = m;
             btnEndHour.setText(String.format(Locale.US, "%02d:%02d", h, m));
+            prefs.edit().putInt("latest_hour", h).putInt("latest_min", m).apply();
         }, latestTime[0], latestTime[1], true).show());
 
-        // Save & Schedule
         btnSave.setOnClickListener(v -> {
-            boolean enabled = switchAuto.isChecked();
-            String plant = etPlantName.getText().toString().trim();
-            if (plant.isEmpty()) plant = "My Plant";
-            int idx = spinnerInterval.getSelectedItemPosition();
-
-            prefs.edit()
-                    .putBoolean("notifications_enabled", enabled)
-                    .putString("rem_plant", plant)
-                    .putInt("rem_hour", reminderTime[0])
-                    .putInt("rem_min", reminderTime[1])
-                    .putInt("earliest_hour", earliestTime[0])
-                    .putInt("earliest_min", earliestTime[1])
-                    .putInt("latest_hour", latestTime[0])
-                    .putInt("latest_min", latestTime[1])
-                    .putInt("rem_interval_idx", idx)
-                    .apply();
-
-            if (!enabled) {
-                PlantReminderScheduler.cancel(this, 1);
-                Toast.makeText(this, "Notifications disabled", Toast.LENGTH_SHORT).show();
-                finish();
+            String plant = etPlantName.getText() != null ? etPlantName.getText().toString().trim() : "";
+            if (plant.isEmpty()) {
+                Toast.makeText(this, "Please enter a plant name", Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            Calendar scheduled = PlantReminderScheduler.scheduleRecurringWithQuietHours(
-                    this,
+            int idx = spinnerInterval.getSelectedItemPosition();
+            int uniqueId = (int) (System.currentTimeMillis() % Integer.MAX_VALUE);
+
+            PlantReminder reminder = new PlantReminder(
+                    uniqueId,
                     plant,
-                    reminderTime[0], reminderTime[1],
-                    intervalDays[idx],
+                    reminderTime[0],
+                    reminderTime[1],
+                    intervalDays[idx]
+            );
+
+            Calendar scheduled = PlantReminderScheduler.scheduleExactWithQuietHours(
+                    this,
+                    reminder,
                     earliestTime[0], earliestTime[1],
-                    latestTime[0], latestTime[1],
-                    1
+                    latestTime[0], latestTime[1]
             );
 
             String finalTimeStr = String.format(Locale.US, "%02d:%02d",
@@ -131,10 +146,91 @@ public class Notification extends AppCompatActivity {
                     || scheduled.get(Calendar.MINUTE) != reminderTime[1]) {
                 Toast.makeText(this, getString(R.string.reminder_adjusted_msg, finalTimeStr), Toast.LENGTH_LONG).show();
             } else {
-                Toast.makeText(this, R.string.reminder_saved_msg, Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Reminder set for " + plant + " at " + finalTimeStr, Toast.LENGTH_SHORT).show();
             }
 
-            finish();
+            etPlantName.setText("");
+            refreshRemindersList();
         });
+
+        refreshRemindersList();
+    }
+
+    private void refreshRemindersList() {
+        layoutActiveReminders.removeAllViews();
+        List<PlantReminder> reminders = PlantReminderScheduler.getAllReminders(this);
+
+        if (reminders.isEmpty()) {
+            TextView tvEmpty = new TextView(this);
+            tvEmpty.setText("No active plant reminders yet.");
+            tvEmpty.setTextColor(Color.parseColor("#5A6B60"));
+            tvEmpty.setTextSize(14f);
+            layoutActiveReminders.addView(tvEmpty);
+            return;
+        }
+
+        int dp12 = dpToPx(12);
+        int dp16 = dpToPx(16);
+        int dp20 = dpToPx(20);
+
+        for (PlantReminder reminder : reminders) {
+            MaterialCardView card = new MaterialCardView(this);
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            cardParams.setMargins(0, 0, 0, dp12);
+            card.setLayoutParams(cardParams);
+            card.setRadius(dp20);
+            card.setCardElevation(dpToPx(2));
+            card.setStrokeColor(Color.parseColor("#E2E8F0"));
+            card.setStrokeWidth(dpToPx(1));
+            card.setCardBackgroundColor(Color.WHITE);
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp20, dp16, dp16, dp16);
+
+            LinearLayout textCol = new LinearLayout(this);
+            textCol.setOrientation(LinearLayout.VERTICAL);
+            textCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView tvName = new TextView(this);
+            tvName.setText(reminder.plantName);
+            tvName.setTextColor(Color.parseColor("#1B3B2B"));
+            tvName.setTextSize(16f);
+            tvName.setTypeface(null, android.graphics.Typeface.BOLD);
+
+            TextView tvDetails = new TextView(this);
+            String timeStr = String.format(Locale.US, "%02d:%02d", reminder.hour, reminder.minute);
+            tvDetails.setText(timeStr + " • Every " + reminder.repeatDays + " day(s)");
+            tvDetails.setTextColor(Color.parseColor("#5A6B60"));
+            tvDetails.setTextSize(14f);
+
+            textCol.addView(tvName);
+            textCol.addView(tvDetails);
+
+            MaterialButton btnCancel = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            btnCancel.setText("Cancel");
+            btnCancel.setTextColor(Color.parseColor("#C53030"));
+            btnCancel.setStrokeColor(android.content.res.ColorStateList.valueOf(Color.parseColor("#C53030")));
+            btnCancel.setCornerRadius(dp12);
+            btnCancel.setOnClickListener(v -> {
+                PlantReminderScheduler.cancelReminder(this, reminder.id);
+                Toast.makeText(this, "Canceled " + reminder.plantName, Toast.LENGTH_SHORT).show();
+                refreshRemindersList();
+            });
+
+            row.addView(textCol);
+            row.addView(btnCancel);
+            card.addView(row);
+            layoutActiveReminders.addView(card);
+        }
+    }
+
+    private int dpToPx(int dp) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, dp, getResources().getDisplayMetrics()));
     }
 }

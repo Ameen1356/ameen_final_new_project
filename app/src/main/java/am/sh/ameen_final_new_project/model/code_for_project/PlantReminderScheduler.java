@@ -4,87 +4,158 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.List;
 
 public class PlantReminderScheduler {
 
-    // Schedules automatic repeating reminders while respecting allowed start/end hours
-    public static Calendar scheduleRecurringWithQuietHours(
+    private static final String PREFS_NAME = "PlantCarePrefs";
+    private static final String KEY_REMINDERS_LIST = "saved_reminders_json";
+
+    public static Calendar scheduleExactWithQuietHours(
             Context context,
-            String plantName,
-            int preferredHour,
-            int preferredMinute,
-            int repeatEveryDays,
+            PlantReminder reminder,
             int earliestHour,
             int earliestMinute,
             int latestHour,
-            int latestMinute,
-            int requestCode) {
+            int latestMinute) {
 
         Calendar now = Calendar.getInstance();
         Calendar target = Calendar.getInstance();
-        target.set(Calendar.HOUR_OF_DAY, preferredHour);
-        target.set(Calendar.MINUTE, preferredMinute);
+        target.set(Calendar.HOUR_OF_DAY, reminder.hour);
+        target.set(Calendar.MINUTE, reminder.minute);
         target.set(Calendar.SECOND, 0);
         target.set(Calendar.MILLISECOND, 0);
 
-        int chosenMinutes = preferredHour * 60 + preferredMinute;
+        int chosenMinutes = reminder.hour * 60 + reminder.minute;
         int earliestMinutes = earliestHour * 60 + earliestMinute;
         int latestMinutes = latestHour * 60 + latestMinute;
 
         if (chosenMinutes < earliestMinutes) {
-            // Too early: move forward to earliest allowed hour today
             target.set(Calendar.HOUR_OF_DAY, earliestHour);
             target.set(Calendar.MINUTE, earliestMinute);
         } else if (chosenMinutes > latestMinutes) {
-            // Too late: move to earliest allowed hour tomorrow
             target.add(Calendar.DAY_OF_YEAR, 1);
             target.set(Calendar.HOUR_OF_DAY, earliestHour);
             target.set(Calendar.MINUTE, earliestMinute);
         }
 
-        // If the calculated time has already passed today, move to the next cycle
         if (target.before(now)) {
             target.add(Calendar.DAY_OF_YEAR, 1);
         }
 
-        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        Intent intent = new Intent(context, WateringReminderReceiver.class);
-        intent.putExtra("plant_name", plantName);
+        // Update reminder's actual scheduled hour/minute if quiet hours shifted it
+        reminder.hour = target.get(Calendar.HOUR_OF_DAY);
+        reminder.minute = target.get(Calendar.MINUTE);
 
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(
-                context,
-                requestCode,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-
-        long intervalMillis = repeatEveryDays * AlarmManager.INTERVAL_DAY;
-
-        if (alarmManager != null) {
-            alarmManager.setRepeating(
-                    AlarmManager.RTC_WAKEUP,
-                    target.getTimeInMillis(),
-                    intervalMillis,
-                    pendingIntent
-            );
-        }
+        setExactAlarm(context, reminder, target.getTimeInMillis());
+        saveOrUpdateReminder(context, reminder);
 
         return target;
     }
 
-    public static void cancel(Context context, int requestCode) {
+    public static void setExactAlarm(Context context, PlantReminder reminder, long triggerAtMillis) {
+        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+
+        Intent intent = new Intent(context, WateringReminderReceiver.class);
+        intent.putExtra("plant_name", reminder.plantName);
+        intent.putExtra("reminder_id", reminder.id);
+        intent.putExtra("hour", reminder.hour);
+        intent.putExtra("minute", reminder.minute);
+        intent.putExtra("repeat_days", reminder.repeatDays);
+
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                context,
+                reminder.id,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        if (alarmManager != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent);
+            } else {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent);
+            }
+        }
+    }
+
+    public static void cancelReminder(Context context, int reminderId) {
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         Intent intent = new Intent(context, WateringReminderReceiver.class);
         PendingIntent pendingIntent = PendingIntent.getBroadcast(
                 context,
-                requestCode,
+                reminderId,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
         if (alarmManager != null) {
             alarmManager.cancel(pendingIntent);
         }
+        removeReminderFromStorage(context, reminderId);
+    }
+
+    public static List<PlantReminder> getAllReminders(Context context) {
+        List<PlantReminder> list = new ArrayList<>();
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String jsonStr = prefs.getString(KEY_REMINDERS_LIST, "[]");
+        try {
+            JSONArray array = new JSONArray(jsonStr);
+            for (int i = 0; i < array.length(); i++) {
+                list.add(PlantReminder.fromJson(array.getJSONObject(i)));
+            }
+        } catch (JSONException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    private static void saveOrUpdateReminder(Context context, PlantReminder newReminder) {
+        List<PlantReminder> list = getAllReminders(context);
+        boolean found = false;
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).id == newReminder.id) {
+                list.set(i, newReminder);
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            list.add(newReminder);
+        }
+        saveList(context, list);
+    }
+
+    private static void removeReminderFromStorage(Context context, int reminderId) {
+        List<PlantReminder> list = getAllReminders(context);
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).id == reminderId) {
+                list.remove(i);
+                break;
+            }
+        }
+        saveList(context, list);
+    }
+
+    private static void saveList(Context context, List<PlantReminder> list) {
+        JSONArray array = new JSONArray();
+        try {
+            for (PlantReminder r : list) {
+                array.put(r.toJson());
+            }
+        } catch (JSONException e) {
+            e.printStackTrace();
+        }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_REMINDERS_LIST, array.toString())
+                .apply();
     }
 }
