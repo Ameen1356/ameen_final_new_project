@@ -41,12 +41,35 @@ public class Notification extends AppCompatActivity {
 
     private LinearLayout layoutActiveReminders;
 
+    /**
+     * Intercepts context creation to apply the saved notification language preference
+     * retrieved from SharedPreferences ("PlantCarePrefs").
+     */
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        // SharedPreferences stores lightweight key-value pairs persistently across app sessions
+        SharedPreferences prefs = newBase.getSharedPreferences("PlantCarePrefs", Context.MODE_PRIVATE);
+        String langCode = prefs.getString("notif_lang", "en"); // Default to English if not set
+
+        // Configure locale and layout direction (RTL/LTR) based on saved preference ( in this situation we have Arabic or English)
+        java.util.Locale locale = new java.util.Locale(langCode);
+        java.util.Locale.setDefault(locale);
+
+        android.content.res.Configuration config = new android.content.res.Configuration(newBase.getResources().getConfiguration());
+        config.setLocale(locale);
+        config.setLayoutDirection(locale);
+
+        Context localizedContext = newBase.createConfigurationContext(config);
+        super.attachBaseContext(localizedContext);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_notification);
 
+        // Handle window insets for edge-to-edge display
         if (findViewById(R.id.main) != null) {
             ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
                 Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -55,50 +78,91 @@ public class Notification extends AppCompatActivity {
             });
         }
 
-        // Prompt for exact alarm permission on Android 12+ so reminders are never late
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            //check if the app has permission to schedule exact alarms
             if (am != null && !am.canScheduleExactAlarms()) {
                 startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM));
             }
         }
 
+        // Initialize(يجهز) SharedPreferences for reading and writing user reminder settings
         SharedPreferences prefs = getSharedPreferences("PlantCarePrefs", Context.MODE_PRIVATE);
 
+        // Bind UI components from XML layout
         SwitchCompat switchAuto = findViewById(R.id.switchAutoReminders);
         TextInputEditText etPlantName = findViewById(R.id.etPlantName);
         Button btnPickTime = findViewById(R.id.btnPickReminderTime);
         Spinner spinnerInterval = findViewById(R.id.spinnerRepeatInterval);
+        Spinner spinnerLanguage = findViewById(R.id.spinnerNotifLanguage);
+        
+        String[] languages = {"English", "العربية"};
+        String[] langCodes = {"en", "ar"};
+
+        // Setup notification language spinner adapter
+        ArrayAdapter<String> langAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, languages);
+        langAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerLanguage.setAdapter(langAdapter);
+
+        // Load currently saved language selection into the spinner
+        String savedLang = prefs.getString("notif_lang", "en");
+        int selectedIndex = savedLang.equals("ar") ? 1 : 0;
+        spinnerLanguage.setSelection(selectedIndex, false);
+
+        // Listen for user language selection changes
+        spinnerLanguage.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, android.view.View view, int position, long id) {
+                String newLang = langCodes[position];
+                String currentLang = prefs.getString("notif_lang", "en");
+
+                if (!newLang.equals(currentLang)) {
+                    // Save new language preference to SharedPreferences and recreate activity
+                    prefs.edit().putString("notif_lang", newLang).apply();
+                    recreate(); // Reloads activity immediately in the selected language
+                }
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+
         Button btnStartHour = findViewById(R.id.btnPickStartHour);
         Button btnEndHour = findViewById(R.id.btnPickEndHour);
         Button btnSave = findViewById(R.id.btnSetReminder);
         layoutActiveReminders = findViewById(R.id.layoutActiveReminders);
 
+        // Default reminder and quiet hours configuration
         int[] reminderTime = {9, 0};
         int[] earliestTime = {prefs.getInt("earliest_hour", 8), prefs.getInt("earliest_min", 0)};
         int[] latestTime = {prefs.getInt("latest_hour", 21), prefs.getInt("latest_min", 0)};
 
+        // Load saved toggle and time states into views
         switchAuto.setChecked(prefs.getBoolean("notifications_enabled", true));
         btnPickTime.setText(String.format(Locale.US, "%02d:%02d", reminderTime[0], reminderTime[1]));
         btnStartHour.setText(String.format(Locale.US, "%02d:%02d", earliestTime[0], earliestTime[1]));
         btnEndHour.setText(String.format(Locale.US, "%02d:%02d", latestTime[0], latestTime[1]));
 
+        //check if the user said yes to send him notification
         switchAuto.setOnCheckedChangeListener((buttonView, isChecked) ->
                 prefs.edit().putBoolean("notifications_enabled", isChecked).apply()
         );
 
+        // Setup repeat interval spinner options
         String[] intervals = {"1 day", "2 days", "3 days", "7 days"};
         int[] intervalDays = {1, 2, 3, 7};
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, intervals);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerInterval.setAdapter(adapter);
 
+        // TimePickerDialog for daily reminder time
         btnPickTime.setOnClickListener(v -> new TimePickerDialog(this, (tp, h, m) -> {
             reminderTime[0] = h;
             reminderTime[1] = m;
             btnPickTime.setText(String.format(Locale.US, "%02d:%02d", h, m));
         }, reminderTime[0], reminderTime[1], true).show());
 
+        // TimePickerDialog for earliest quiet hour boundary (persisted in SharedPreferences)
         btnStartHour.setOnClickListener(v -> new TimePickerDialog(this, (tp, h, m) -> {
             earliestTime[0] = h;
             earliestTime[1] = m;
@@ -106,6 +170,7 @@ public class Notification extends AppCompatActivity {
             prefs.edit().putInt("earliest_hour", h).putInt("earliest_min", m).apply();
         }, earliestTime[0], earliestTime[1], true).show());
 
+        // TimePickerDialog for latest quiet hour boundary (persisted in SharedPreferences)
         btnEndHour.setOnClickListener(v -> new TimePickerDialog(this, (tp, h, m) -> {
             latestTime[0] = h;
             latestTime[1] = m;
@@ -113,6 +178,7 @@ public class Notification extends AppCompatActivity {
             prefs.edit().putInt("latest_hour", h).putInt("latest_min", m).apply();
         }, latestTime[0], latestTime[1], true).show());
 
+        // Save button click listener to create and schedule a plant watering reminder
         btnSave.setOnClickListener(v -> {
             String plant = etPlantName.getText() != null ? etPlantName.getText().toString().trim() : "";
             if (plant.isEmpty()) {
@@ -120,9 +186,14 @@ public class Notification extends AppCompatActivity {
                 return;
             }
 
+            //choose after how many days it
+            // will send the notification (e.g. 1 day ,2 day)
             int idx = spinnerInterval.getSelectedItemPosition();
+            //it update the time every time it change and make sure
+            // it doesnt exceed the limit and also gives it a unique id
             int uniqueId = (int) (System.currentTimeMillis() % Integer.MAX_VALUE);
 
+            // Construct PlantReminder object
             PlantReminder reminder = new PlantReminder(
                     uniqueId,
                     plant,
@@ -131,6 +202,7 @@ public class Notification extends AppCompatActivity {
                     intervalDays[idx]
             );
 
+            // Schedule the alarm using PlantReminderScheduler respecting quiet hours
             Calendar scheduled = PlantReminderScheduler.scheduleExactWithQuietHours(
                     this,
                     reminder,
@@ -142,6 +214,7 @@ public class Notification extends AppCompatActivity {
                     scheduled.get(Calendar.HOUR_OF_DAY),
                     scheduled.get(Calendar.MINUTE));
 
+            // Notify user if quiet hours adjusted the scheduled time
             if (scheduled.get(Calendar.HOUR_OF_DAY) != reminderTime[0]
                     || scheduled.get(Calendar.MINUTE) != reminderTime[1]) {
                 Toast.makeText(this, getString(R.string.reminder_adjusted_msg, finalTimeStr), Toast.LENGTH_LONG).show();
@@ -150,12 +223,15 @@ public class Notification extends AppCompatActivity {
             }
 
             etPlantName.setText("");
-            refreshRemindersList();
+            refreshRemindersList(); // Refresh active reminders UI list
         });
 
-        refreshRemindersList();
+        refreshRemindersList(); // Initial population of active reminders list
     }
 
+    /**
+     * Dynamically loads and renders active plant watering reminders in a Material Card list.
+     */
     private void refreshRemindersList() {
         layoutActiveReminders.removeAllViews();
         List<PlantReminder> reminders = PlantReminderScheduler.getAllReminders(this);
@@ -173,6 +249,7 @@ public class Notification extends AppCompatActivity {
         int dp16 = dpToPx(16);
         int dp20 = dpToPx(20);
 
+        // Build a card item for each active reminder
         for (PlantReminder reminder : reminders) {
             MaterialCardView card = new MaterialCardView(this);
             LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
@@ -211,6 +288,7 @@ public class Notification extends AppCompatActivity {
             textCol.addView(tvName);
             textCol.addView(tvDetails);
 
+            // Cancel button to remove/cancel reminder
             MaterialButton btnCancel = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
             btnCancel.setText("Cancel");
             btnCancel.setTextColor(Color.parseColor("#C53030"));
@@ -219,7 +297,7 @@ public class Notification extends AppCompatActivity {
             btnCancel.setOnClickListener(v -> {
                 PlantReminderScheduler.cancelReminder(this, reminder.id);
                 Toast.makeText(this, "Canceled " + reminder.plantName, Toast.LENGTH_SHORT).show();
-                refreshRemindersList();
+                refreshRemindersList(); // Refresh list after cancellation
             });
 
             row.addView(textCol);
@@ -229,6 +307,9 @@ public class Notification extends AppCompatActivity {
         }
     }
 
+    /**
+     * Utility method to convert Density-Independent Pixels (DP) to actual screen Pixels (PX).
+     */
     private int dpToPx(int dp) {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, dp, getResources().getDisplayMetrics()));

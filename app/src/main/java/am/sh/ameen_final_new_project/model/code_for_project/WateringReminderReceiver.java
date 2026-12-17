@@ -7,11 +7,13 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
 
 import java.util.Calendar;
+import java.util.Locale;
 
 import am.sh.ameen_final_new_project.R;
 import am.sh.ameen_final_new_project.viewPkg.MainActivity;
@@ -63,13 +65,20 @@ public class WateringReminderReceiver extends BroadcastReceiver {
             return;
         }
 
+        // Step 4: Create a temporary Context using the language chosen in the Spinner
+        String langCode = prefs.getString("notif_lang", "en");
+        Locale locale = new Locale(langCode);
+        Configuration config = new Configuration(context.getResources().getConfiguration());
+        config.setLocale(locale);
+        Context localizedContext = context.createConfigurationContext(config);
+
         NotificationManager notificationManager =
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID,
-                    context.getString(R.string.reminder_channel_name),
+                    localizedContext.getString(R.string.reminder_channel_name),
                     NotificationManager.IMPORTANCE_HIGH
             );
             notificationManager.createNotificationChannel(channel);
@@ -85,8 +94,8 @@ public class WateringReminderReceiver extends BroadcastReceiver {
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle(context.getString(R.string.reminder_notif_title))
-                .setContentText(context.getString(R.string.reminder_notif_body, plantName))
+                .setContentTitle(localizedContext.getString(R.string.reminder_notif_title))
+                .setContentText(localizedContext.getString(R.string.reminder_notif_body, plantName))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(contentIntent)
                 .setAutoCancel(true);

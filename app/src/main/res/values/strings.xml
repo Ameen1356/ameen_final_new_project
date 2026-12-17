@@ -62,4 +62,5 @@
     <string name="recent_plant_searches_subtitle">Showing your last 10 searched plants</string>
     <string name="clear_history_btn">Clear</string>
     <string name="search_history_list_desc">Recent plant searches list</string>
+    <string name="notif_language_label">Notification Language:</string>
 </resources>
