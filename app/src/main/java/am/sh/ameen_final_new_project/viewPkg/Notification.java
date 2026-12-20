@@ -189,8 +189,8 @@ public class Notification extends AppCompatActivity {
             //choose after how many days it
             // will send the notification (e.g. 1 day ,2 day)
             int idx = spinnerInterval.getSelectedItemPosition();
-            //it update the time every time it change and make sure
-            // it doesnt exceed the limit and also gives it a unique id
+            //it updates the time every time it change and make sure
+            // it doesn't exceed the limit and also gives it a unique id
             int uniqueId = (int) (System.currentTimeMillis() % Integer.MAX_VALUE);
 
             // Construct PlantReminder object
@@ -203,13 +203,14 @@ public class Notification extends AppCompatActivity {
             );
 
             // Schedule the alarm using PlantReminderScheduler respecting quiet hours
+            // calendar is a class specifiably for time
             Calendar scheduled = PlantReminderScheduler.scheduleExactWithQuietHours(
                     this,
                     reminder,
                     earliestTime[0], earliestTime[1],
                     latestTime[0], latestTime[1]
             );
-
+            // Locale US makes sure we use western numbers (1...9)
             String finalTimeStr = String.format(Locale.US, "%02d:%02d",
                     scheduled.get(Calendar.HOUR_OF_DAY),
                     scheduled.get(Calendar.MINUTE));
@@ -250,6 +251,7 @@ public class Notification extends AppCompatActivity {
         int dp20 = dpToPx(20);
 
         // Build a card item for each active reminder
+        // : the colon means for every... in this case for every reminder
         for (PlantReminder reminder : reminders) {
             MaterialCardView card = new MaterialCardView(this);
             LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
@@ -310,6 +312,8 @@ public class Notification extends AppCompatActivity {
     /**
      * Utility method to convert Density-Independent Pixels (DP) to actual screen Pixels (PX).
      */
+    //MaterialCardView only takes pixels
+    // so we transform the dp to pixels
     private int dpToPx(int dp) {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, dp, getResources().getDisplayMetrics()));
