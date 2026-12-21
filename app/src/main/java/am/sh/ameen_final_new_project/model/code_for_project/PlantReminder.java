@@ -18,6 +18,8 @@ public class PlantReminder {
         this.repeatDays = repeatDays;
     }
 
+    //takes all the property from plant reminder
+    //and puts it in a JSON file
     public JSONObject toJson() throws JSONException {
         JSONObject obj = new JSONObject();
         obj.put("id", id);
@@ -28,6 +30,8 @@ public class PlantReminder {
         return obj;
     }
 
+    //takes all the property from a JSON file
+    //and returns it to plant reminder
     public static PlantReminder fromJson(JSONObject obj) throws JSONException {
         return new PlantReminder(
                 obj.getInt("id"),

@@ -14,6 +14,10 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 
+/**
+ * Helper class responsible for scheduling, setting, canceling,
+ * and persisting plant reminders using AlarmManager and SharedPreferences.
+ */
 public class PlantReminderScheduler {
 
     private static final String PREFS_NAME = "PlantCarePrefs";
@@ -42,11 +46,17 @@ public class PlantReminderScheduler {
             target.set(Calendar.HOUR_OF_DAY, earliestHour);
             target.set(Calendar.MINUTE, earliestMinute);
         } else if (chosenMinutes > latestMinutes) {
+            //the day after the day
+            //the reminder has been chosen (tomorrow)
             target.add(Calendar.DAY_OF_YEAR, 1);
+            //it automatically chooses the earliest hour
             target.set(Calendar.HOUR_OF_DAY, earliestHour);
+            //it automatically chooses the earliest minute
             target.set(Calendar.MINUTE, earliestMinute);
         }
 
+        //if the reminder is made after
+        //the chosen time it automatically moves to tomorrow
         if (target.before(now)) {
             target.add(Calendar.DAY_OF_YEAR, 1);
         }
@@ -62,13 +72,22 @@ public class PlantReminderScheduler {
     }
 
     public static void setExactAlarm(Context context, PlantReminder reminder, long triggerAtMillis) {
+        //AlarmManager is an android system that
+        //is basically an alarm for the project
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
 
+        // Create an intent pointing to WateringReminderReceiver
+        // to handle the alarm when it triggers
         Intent intent = new Intent(context, WateringReminderReceiver.class);
+        // Attach plant name data to the intent message
         intent.putExtra("plant_name", reminder.plantName);
+        // Attach unique reminder ID data to the intent message
         intent.putExtra("reminder_id", reminder.id);
+        // Attach reminder hour data to the intent message
         intent.putExtra("hour", reminder.hour);
+        // Attach reminder minute data to the intent message
         intent.putExtra("minute", reminder.minute);
+        // Attach repeat frequency (in days) data to the intent message
         intent.putExtra("repeat_days", reminder.repeatDays);
 
         PendingIntent pendingIntent = PendingIntent.getBroadcast(

@@ -7,6 +7,10 @@ public class PlantIdRequest {
     public String health = "all";
 
     public PlantIdRequest(String base64Image) {
+        //makes a read only list that
+        //only contains one single item
+        //it's a shortcut instead of writing new array
+        //and use add
         this.images = Collections.singletonList(base64Image);
     }
 }

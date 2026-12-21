@@ -10,6 +10,7 @@ import retrofit2.http.Query;
 
 public interface PlantApiService {
 
+    //get the info of plants using the help of PlantApiService
     @POST("api/v3/identification")
     Call<PlantIdResponse> identifyAndCheckHealth(
             @Header("Api-Key") String apiKey,
